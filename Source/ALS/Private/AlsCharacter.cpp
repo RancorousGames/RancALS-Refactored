@@ -575,6 +575,11 @@ void AAlsCharacter::SetDesiredAiming(const bool bNewDesiredAiming)
 	SetDesiredAiming(bNewDesiredAiming, true);
 }
 
+void AAlsCharacter::SetDesiredAimingWithoutRpc(const bool bNewDesiredAiming)
+{
+	SetDesiredAiming(bNewDesiredAiming, false);
+}
+
 void AAlsCharacter::SetDesiredAiming(const bool bNewDesiredAiming, const bool bSendRpc)
 {
 	if (bDesiredAiming == bNewDesiredAiming || GetLocalRole() < ROLE_AutonomousProxy)

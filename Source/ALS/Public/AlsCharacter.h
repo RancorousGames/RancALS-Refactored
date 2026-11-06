@@ -198,6 +198,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ALS|Character")
 	void SetDesiredAiming(bool bNewDesiredAiming);
 
+	/** Apply WT-authorized aiming or a local prediction without a competing ALS network request. */
+	void SetDesiredAimingWithoutRpc(bool bNewDesiredAiming);
+
 private:
 	void SetDesiredAiming(bool bNewDesiredAiming, bool bSendRpc);
 
