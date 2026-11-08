@@ -163,5 +163,8 @@ public:
 	// ReSharper disable once CppFunctionIsNotImplemented
 	virtual void Execute() override;
 
+	// RigVM only exposes control-flow block metadata in editor-only builds.
+#if WITH_EDITORONLY_DATA
 	virtual const TArray<FName>& GetControlFlowBlocks_Impl() const override;
+#endif
 };
