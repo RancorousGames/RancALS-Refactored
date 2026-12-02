@@ -225,8 +225,17 @@ bool AAlsCharacter::StartMantling(const FAlsMantlingTraceSettings& TraceSettings
 
 	auto* TargetPrimitive{ForwardTraceHit.GetComponent()};
 
+	// Never mantle onto another creature or anything it carries (weapons, props):
+	// those move away mid-mantle and drag the relative-location mantle with them.
+	const auto* TargetOwner{IsValid(TargetPrimitive) ? TargetPrimitive->GetOwner() : nullptr};
+	const auto* TargetRootOwner{IsValid(TargetOwner) ? TargetOwner->GetAttachParentActor() : nullptr};
+	const auto bTargetIsCreature{
+		(IsValid(TargetOwner) && TargetOwner->IsA<APawn>()) || (IsValid(TargetRootOwner) && TargetRootOwner->IsA<APawn>())
+	};
+
 	if (!ForwardTraceHit.IsValidBlockingHit() ||
 	    !IsValid(TargetPrimitive) ||
+	    bTargetIsCreature ||
 	    TargetPrimitive->GetComponentVelocity().SizeSquared() > FMath::Square(Settings->Mantling.TargetPrimitiveSpeedThreshold) ||
 	    !TargetPrimitive->CanCharacterStepUp(this) ||
 	    GetCharacterMovement()->IsWalkable(ForwardTraceHit))
