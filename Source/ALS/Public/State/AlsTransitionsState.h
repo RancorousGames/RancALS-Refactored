@@ -15,6 +15,9 @@ struct ALS_API FAlsTransitionsState
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ALS")
 	TObjectPtr<UAnimSequenceBase> QueuedTransitionSequence;
 
+	// Foot-lock corrections must yield to turn-in-place montages.
+	bool bQueuedDynamicTransition{false};
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ALS", Meta = (ClampMin = 0, ForceUnits = "s"))
 	float QueuedTransitionBlendInDuration{0.0f};
 

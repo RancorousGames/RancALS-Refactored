@@ -1495,6 +1495,7 @@ void UAlsAnimationInstance::PlayTransitionAnimation(UAnimSequenceBase* Sequence,
 	// Animation montages can't be played in the worker thread, so queue them up to play later in the game thread.
 
 	TransitionsState.QueuedTransitionSequence = Sequence;
+	TransitionsState.bQueuedDynamicTransition = false;
 	TransitionsState.QueuedTransitionBlendInDuration = BlendInDuration;
 	TransitionsState.QueuedTransitionBlendOutDuration = BlendOutDuration;
 	TransitionsState.QueuedTransitionPlayRate = PlayRate;
@@ -1647,6 +1648,7 @@ void UAlsAnimationInstance::RefreshDynamicTransitions()
 		// Animation montages can't be played in the worker thread, so queue them up to play later in the game thread.
 
 		TransitionsState.QueuedTransitionSequence = DynamicTransitionSequence;
+		TransitionsState.bQueuedDynamicTransition = true;
 		TransitionsState.QueuedTransitionBlendInDuration = Settings->DynamicTransitions.BlendDuration;
 		TransitionsState.QueuedTransitionBlendOutDuration = Settings->DynamicTransitions.BlendDuration;
 		TransitionsState.QueuedTransitionPlayRate = Settings->DynamicTransitions.PlayRate;
@@ -1668,10 +1670,33 @@ void UAlsAnimationInstance::PlayQueuedTransitionAnimation()
 		return;
 	}
 
-	PlaySlotAnimationAsDynamicMontage(TransitionsState.QueuedTransitionSequence, UAlsConstants::TransitionSlotName(),
-	                                  TransitionsState.QueuedTransitionBlendInDuration, TransitionsState.QueuedTransitionBlendOutDuration,
-	                                  TransitionsState.QueuedTransitionPlayRate, 1, 0.0f, TransitionsState.QueuedTransitionStartTime);
+	// Dynamic foot-lock corrections must not repeatedly interrupt a turn.
+	// UE's dynamic montage helper stops existing montages by default. Keep
+	// explicit transitions (e.g. stop/land) unchanged.
+	bool bTurnQueuedOrPlaying = IsValid(TurnInPlaceState.QueuedSettings);
+	if (TransitionsState.bQueuedDynamicTransition && !bTurnQueuedOrPlaying)
+	{
+		for (const auto* Instance : MontageInstances)
+		{
+			if (Instance && Instance->IsActive() && Instance->IsPlaying() && IsValid(Instance->Montage))
+			{
+				if (Instance->Montage->IsValidSlot(UAlsConstants::TurnInPlaceStandingSlotName()) ||
+				    Instance->Montage->IsValidSlot(UAlsConstants::TurnInPlaceCrouchingSlotName()))
+				{
+					bTurnQueuedOrPlaying = true;
+					break;
+				}
+			}
+		}
+	}
+	if (!TransitionsState.bQueuedDynamicTransition || !bTurnQueuedOrPlaying)
+	{
+		PlaySlotAnimationAsDynamicMontage(TransitionsState.QueuedTransitionSequence, UAlsConstants::TransitionSlotName(),
+		                                  TransitionsState.QueuedTransitionBlendInDuration, TransitionsState.QueuedTransitionBlendOutDuration,
+		                                  TransitionsState.QueuedTransitionPlayRate, 1, 0.0f, TransitionsState.QueuedTransitionStartTime);
+	}
 
+	TransitionsState.bQueuedDynamicTransition = false;
 	TransitionsState.QueuedTransitionSequence = nullptr;
 	TransitionsState.QueuedTransitionBlendInDuration = 0.0f;
 	TransitionsState.QueuedTransitionBlendOutDuration = 0.0f;
@@ -1894,6 +1919,21 @@ void UAlsAnimationInstance::PlayQueuedTurnInPlaceAnimation()
 
 	// Modified for wartribes
 	const auto* TurnInPlaceSettings{TurnInPlaceState.QueuedSettings.Get()};
+
+	// Wartribes aiming has zero turn activation delay. If the view angle
+	// remains outside the threshold while the current turn blends in, the
+	// graph can queue the identical sequence on every update. Replaying it
+	// restarts the rotation curve before it can align the body and leaves
+	// a stack of blending-out montages. Let the active turn progress.
+	// A different angle/direction or stance may still replace the clip.
+	// This check is deliberately on the game thread, not in RefreshTurnInPlace.
+	if (IsPlayingSlotAnimation(TurnInPlaceSettings->Sequence, TurnInPlaceState.QueuedSlotName))
+	{
+		TurnInPlaceState.QueuedSettings = nullptr;
+		TurnInPlaceState.QueuedSlotName = NAME_None;
+		TurnInPlaceState.QueuedTurnYawAngle = 0.0f;
+		return;
+	}
 
 	if (RotationMode == AlsRotationModeTags::Aiming)
 	{
