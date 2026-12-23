@@ -6,7 +6,7 @@ public class ALSExtras : ModuleRules
 	{
 		PublicDependencyModuleNames.AddRange(new string[] { "RancPriorityTaskAI" });
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
 
 		bEnableNonInlinedGenCppWarnings = true;
 		// UnsafeTypeCastWarningLevel = WarningLevel.Warning;
