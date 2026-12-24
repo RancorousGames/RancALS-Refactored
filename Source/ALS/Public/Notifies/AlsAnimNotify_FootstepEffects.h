@@ -202,6 +202,11 @@ class ALS_API UAlsAnimNotify_FootstepEffects : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	// A game can replace just the sound while retaining ALS trace timing, decals and particles.
+	DECLARE_MULTICAST_DELEGATE_FourParams(FSoundOverride, USkeletalMeshComponent*, const FVector&, float, bool&);
+	static FSoundOverride SoundOverride;
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settings")
 	TObjectPtr<UAlsFootstepEffectsSettings> FootstepEffectsSettings;

@@ -185,6 +185,8 @@ void UAlsAnimNotify_FootstepEffects::Notify(USkeletalMeshComponent* Mesh, UAnimS
 	}
 }
 
+UAlsAnimNotify_FootstepEffects::FSoundOverride UAlsAnimNotify_FootstepEffects::SoundOverride;
+
 void UAlsAnimNotify_FootstepEffects::SpawnSound(USkeletalMeshComponent* Mesh, const FAlsFootstepSoundSettings& SoundSettings,
                                                 const FVector& FootstepLocation, const FQuat& FootstepRotation) const
 {
@@ -195,7 +197,10 @@ void UAlsAnimNotify_FootstepEffects::SpawnSound(USkeletalMeshComponent* Mesh, co
 		VolumeMultiplier *= 1.0f - UAlsMath::Clamp01(Mesh->GetAnimInstance()->GetCurveValue(UAlsConstants::FootstepSoundBlockCurveName()));
 	}
 
-	if (!FAnimWeight::IsRelevant(VolumeMultiplier) || !IsValid(SoundSettings.Sound.LoadSynchronous()))
+	if (!FAnimWeight::IsRelevant(VolumeMultiplier)) return;
+	bool bHandled = false;
+	SoundOverride.Broadcast(Mesh, FootstepLocation, VolumeMultiplier, bHandled);
+	if (bHandled || !IsValid(SoundSettings.Sound.LoadSynchronous()))
 	{
 		return;
 	}
